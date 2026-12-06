@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Super Chat Manager</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Super Chat Manager</h1>
+    <select id="video" aria-label="Stream"></select>
+  </header>
+
+  <main id="main">
+    <section id="totals" class="totals" aria-label="Totals"></section>
+
+    <section class="controls" aria-label="Filters">
+      <input id="query" type="search" placeholder="Search name or message" aria-label="Search">
+      <div class="row">
+        <label>Min <input id="min" type="number" min="0" step="1" value="0" aria-label="Minimum amount"></label>
+        <select id="currency" aria-label="Currency"><option value="">All currencies</option></select>
+        <select id="kind" aria-label="Type">
+          <option value="">All types</option>
+          <option value="superchat">Super Chats</option>
+          <option value="sticker">Stickers</option>
+        </select>
+        <select id="sort" aria-label="Sort">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="amount">Highest</option>
+          <option value="author">Name</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="top" class="top" aria-label="Top supporters"></section>
+    <ul id="list" class="list" aria-live="polite"></ul>
+    <p id="empty" class="empty" hidden></p>
+  </main>
+
+  <footer>
+    <button id="csv" type="button">Export CSV</button>
+    <button id="json" type="button">Export JSON</button>
+    <button id="clear" type="button" class="danger">Delete stream</button>
+  </footer>
+
+  <script src="../lib/core.js"></script>
+  <script src="../lib/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

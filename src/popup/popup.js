@@ -1,0 +1,170 @@
+(function () {
+  'use strict';
+  const { SCM, SCMStorage } = globalThis;
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+
+  const state = { videos: [], videoId: '' };
+  let renderTimer = 0;
+
+  const fmt = (n, currency) => {
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(n);
+    } catch (_) {
+      return `${currency} ${n.toFixed(2)}`;
+    }
+  };
+
+  const current = () => state.videos.find((v) => v.videoId === state.videoId);
+
+  function filtered() {
+    const v = current();
+    if (!v) return [];
+    const list = SCM.filterEntries(v.entries, {
+      minAmount: Number($('min').value) || 0,
+      query: $('query').value,
+      currency: $('currency').value,
+      kind: $('kind').value,
+    });
+    return SCM.sortEntries(list, $('sort').value);
+  }
+
+  function renderVideoPicker() {
+    const sel = $('video');
+    sel.textContent = '';
+    for (const v of state.videos) {
+      const label = `${v.title || v.videoId} (${v.entries.length})`;
+      const opt = el('option', '', label);
+      opt.value = v.videoId;
+      sel.appendChild(opt);
+    }
+    sel.value = state.videoId;
+  }
+
+  function renderCurrencies() {
+    const v = current();
+    const sel = $('currency');
+    const keep = sel.value;
+    sel.textContent = '';
+    const all = el('option', '', 'All currencies');
+    all.value = '';
+    sel.appendChild(all);
+    for (const t of v ? SCM.totalsByCurrency(v.entries) : []) {
+      const o = el('option', '', t.currency);
+      o.value = t.currency;
+      sel.appendChild(o);
+    }
+    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : '';
+  }
+
+  function render() {
+    const list = filtered();
+    const v = current();
+
+    const totals = $('totals');
+    totals.textContent = '';
+    for (const t of SCM.totalsByCurrency(list)) {
+      const chip = el('div', 'chip');
+      chip.append(el('b', '', fmt(t.total, t.currency)), el('span', '', `${t.count} ${t.count === 1 ? "chat" : "chats"} · max ${fmt(t.max, t.currency)}`));
+      totals.appendChild(chip);
+    }
+
+    const top = $('top');
+    top.textContent = '';
+    const supporters = SCM.topSupporters(list, 3);
+    if (supporters.length) {
+      top.append('Top: ');
+      supporters.forEach((s, i) => {
+        if (i) top.append(' · ');
+        const strong = el('strong', '', s.author);
+        top.append(strong, ` ${fmt(s.total, s.currency)}`);
+      });
+    }
+
+    const ul = $('list');
+    ul.textContent = '';
+    for (const e of list.slice(0, 300)) {
+      const li = el('li', 'item');
+      const head = el('div', 'head');
+      head.append(el('span', 'who', (e.kind === 'sticker' ? '🎟 ' : '') + e.author), el('span', 'amt', e.amountText));
+      li.appendChild(head);
+      if (e.message) li.appendChild(el('div', 'msg', e.message));
+      li.appendChild(el('div', 'time', new Date(e.ts).toLocaleString()));
+      ul.appendChild(li);
+    }
+
+    const empty = $('empty');
+    empty.hidden = list.length > 0;
+    if (!v) empty.textContent = 'No streams yet. Open a YouTube live stream with chat visible and Super Chats will appear here.';
+    else if (!list.length) empty.textContent = v.entries.length ? 'No Super Chats match these filters.' : 'Waiting for Super Chats on this stream.';
+
+    const none = !v || !list.length;
+    $('csv').disabled = none;
+    $('json').disabled = none;
+    $('clear').disabled = !v;
+  }
+
+  function download(name, mime, content) {
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
+    const a = el('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const fileBase = () => `super-chats-${state.videoId}`;
+  const meta = () => ({ id: state.videoId, title: (current() || {}).title || '' });
+
+  async function refresh() {
+    state.videos = await SCMStorage.listVideos();
+    if (!state.videos.some((v) => v.videoId === state.videoId)) state.videoId = state.videos.length ? state.videos[0].videoId : '';
+    renderVideoPicker();
+    renderCurrencies();
+    render();
+  }
+
+  async function init() {
+    // Prefer the stream in the active tab; record its title for nicer labels.
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const id = tab && SCM.videoIdFromUrl(tab.url || '');
+      if (id) {
+        state.videoId = id;
+        const title = (tab.title || '').replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, '');
+        if (state.videos.length === 0) await SCMStorage.setTitle(id, title);
+        const known = await SCMStorage.loadVideo(id);
+        if (known.entries.length) await SCMStorage.setTitle(id, title);
+      }
+    } catch (_) { /* no tab access: fall back to most recent stream */ }
+    await refresh();
+
+    $('video').addEventListener('change', (e) => { state.videoId = e.target.value; renderCurrencies(); render(); });
+    for (const id of ['query', 'min', 'currency', 'kind', 'sort']) $(id).addEventListener('input', render);
+    $('csv').addEventListener('click', () => download(`${fileBase()}.csv`, 'text/csv;charset=utf-8', '﻿' + SCM.toCSV(filtered())));
+    $('json').addEventListener('click', () => download(`${fileBase()}.json`, 'application/json', SCM.toJSON(filtered(), meta())));
+    $('clear').addEventListener('click', async () => {
+      const v = current();
+      if (v && confirm(`Delete ${v.entries.length} saved Super Chats for this stream?`)) {
+        await SCMStorage.deleteVideo(v.videoId);
+        await refresh();
+      }
+    });
+
+    // Live updates while the popup is open.
+    chrome.storage.onChanged.addListener((_c, area) => {
+      if (area !== 'local') return;
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(refresh, 250);
+    });
+  }
+
+  init();
+})();

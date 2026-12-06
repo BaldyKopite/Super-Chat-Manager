@@ -1,0 +1,13 @@
+{
+  "name": "super-chat-manager",
+  "version": "0.1.0",
+  "description": "Chrome extension for managing YouTube Super Chats",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "icons": "node tools/make-icons.js",
+    "pack": "node tools/pack.js"
+  },
+  "engines": { "node": ">=18" }
+}
