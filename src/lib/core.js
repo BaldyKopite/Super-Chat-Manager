@@ -184,8 +184,18 @@
     }
   }
 
+  /** "(3) My Stream - YouTube" -> "My Stream". Generic chat-frame titles yield ''. */
+  function cleanTitle(raw) {
+    const t = String(raw == null ? '' : raw)
+      .replace(/^\(\d+\)\s*/, '')
+      .replace(/\s*-\s*YouTube$/i, '')
+      .trim();
+    return /^(live chat|top chat|youtube)?$/i.test(t) ? '' : t.slice(0, 200);
+  }
+
   return {
     MAX_ENTRIES_PER_VIDEO,
+    cleanTitle,
     parseNumber,
     parseAmount,
     normalizeEntry,

@@ -42,11 +42,21 @@
     flushTimer = setTimeout(flush, FLUSH_MS);
   }
 
+  // The embedded chat frame is same-origin with the watch page, so its title is readable.
+  // Popout chat has no useful title; the popup fills that in from the active tab instead.
+  function streamTitle() {
+    try {
+      return SCM.cleanTitle(window.parent !== window ? window.parent.document.title : '');
+    } catch (_) {
+      return '';
+    }
+  }
+
   function flush() {
     if (!pending.size) return;
     const batch = [...pending.values()];
     pending.clear();
-    SCMStorage.addEntries(videoId, batch);
+    SCMStorage.addEntries(videoId, batch, streamTitle());
   }
 
   // Renderers are inserted before their text is hydrated, so retry briefly.

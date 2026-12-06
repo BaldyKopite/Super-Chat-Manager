@@ -138,10 +138,9 @@
       const id = tab && SCM.videoIdFromUrl(tab.url || '');
       if (id) {
         state.videoId = id;
-        const title = (tab.title || '').replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, '');
-        if (state.videos.length === 0) await SCMStorage.setTitle(id, title);
+        // Fallback for popout chat, where the content script cannot see the stream title.
         const known = await SCMStorage.loadVideo(id);
-        if (known.entries.length) await SCMStorage.setTitle(id, title);
+        if (known.entries.length && !known.title) await SCMStorage.setTitle(id, SCM.cleanTitle(tab.title));
       }
     } catch (_) { /* no tab access: fall back to most recent stream */ }
     await refresh();

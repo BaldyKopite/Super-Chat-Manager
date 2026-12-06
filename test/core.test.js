@@ -91,3 +91,12 @@ test('videoIdFromUrl handles watch, live_chat and shorts URLs', () => {
   assert.equal(SCM.videoIdFromUrl('https://www.youtube.com/live/liveId12345'), 'liveId12345');
   assert.equal(SCM.videoIdFromUrl('not a url'), '');
 });
+
+test('cleanTitle strips YouTube chrome and ignores generic titles', () => {
+  assert.equal(SCM.cleanTitle('(3) My Stream - YouTube'), 'My Stream');
+  assert.equal(SCM.cleanTitle('Plain title'), 'Plain title');
+  assert.equal(SCM.cleanTitle('Live chat'), '');
+  assert.equal(SCM.cleanTitle(''), '');
+  assert.equal(SCM.cleanTitle(null), '');
+  assert.equal(SCM.cleanTitle('x'.repeat(500)).length, 200);
+});

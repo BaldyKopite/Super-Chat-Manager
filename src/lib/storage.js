@@ -19,10 +19,11 @@
 
   /** Read-merge-write. Serialised per page so concurrent flushes cannot drop entries. */
   let queue = Promise.resolve();
-  function addEntries(videoId, entries) {
+  function addEntries(videoId, entries, title) {
     queue = queue.then(async () => {
       const video = await loadVideo(videoId);
       video.entries = root.SCM.mergeEntries(video.entries, entries);
+      if (title) video.title = title;
       await saveVideo(video);
     }).catch((err) => console.warn('[Super Chat Manager] save failed', err));
     return queue;
