@@ -84,15 +84,42 @@
     };
   }
 
-  /** Merge new entries into an existing list by id, preserving order and the cap. */
+  /**
+   * Whether a scraped entry looks fully hydrated. YouTube inserts the
+   * renderer before its text, so an amount can appear before the author or
+   * message. 'wait-author' should retry for the full hydration window;
+   * 'wait-message' only briefly, since a Super Chat may legitimately have
+   * no message. Stickers never carry a message.
+   */
+  function hydrationState(raw) {
+    if (!raw || !String(raw.author || '').trim()) return 'wait-author';
+    if (raw.kind !== 'sticker' && !String(raw.message || '').trim()) return 'wait-message';
+    return 'ready';
+  }
+
+  /**
+   * Merge new entries into an existing list by id, preserving order and the
+   * cap. A repeat sighting of a known id fills in author/message that were
+   * missing when it was first captured, instead of being dropped.
+   */
   function mergeEntries(existing, incoming, cap) {
     const limit = cap || MAX_ENTRIES_PER_VIDEO;
-    const seen = new Set(existing.map((e) => e.id));
+    const byId = new Map(existing.map((e) => [e.id, e]));
     const merged = existing.slice();
     for (const e of incoming) {
-      if (e && !seen.has(e.id)) {
-        seen.add(e.id);
+      if (!e) continue;
+      const known = byId.get(e.id);
+      if (!known) {
+        byId.set(e.id, e);
         merged.push(e);
+      } else {
+        const filled = { ...known };
+        if ((!known.author || known.author === 'Unknown') && e.author && e.author !== 'Unknown') filled.author = e.author;
+        if (!known.message && e.message) filled.message = e.message;
+        if (filled.author !== known.author || filled.message !== known.message) {
+          merged[merged.indexOf(known)] = filled;
+          byId.set(e.id, filled);
+        }
       }
     }
     return merged.length > limit ? merged.slice(merged.length - limit) : merged;
@@ -199,6 +226,7 @@
     parseNumber,
     parseAmount,
     normalizeEntry,
+    hydrationState,
     mergeEntries,
     filterEntries,
     sortEntries,

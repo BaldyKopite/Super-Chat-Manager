@@ -9,11 +9,15 @@ access. The only permissions are `storage` and `activeTab`.
 ## Features
 
 - Captures Super Chats and Super Stickers live, including popout chat
-- De-duplicates, and survives late-loading chat text
+- Capture-status line in the popup: whether this stream's chat is being
+  watched right now, and how many were captured this session
+- De-duplicates, waits for late-loading author/message text before saving,
+  and fills in any fields that were missing on first sight
 - Per-currency totals (currencies are never added together), plus top supporters
 - Filter by minimum amount, currency, type, or name/message text; sort by time, amount or name
 - Export the filtered view to CSV (spreadsheet-injection safe) or JSON
 - Keeps up to 5,000 entries per stream; delete a stream's data any time
+- Warns in the popup when local storage is over 80% full
 
 ## Install (development)
 
@@ -43,7 +47,9 @@ test/               # node:test suites
 ## Limitations
 
 - YouTube can change its chat markup. Selectors live in `src/content.js`.
+  If capture stops, the popup status line is the first place to check.
 - Only Super Chats seen while the chat is open are recorded. Replays are not back-filled.
+- Timestamps are when an entry was captured, not when it was sent.
 - A bare `$` is treated as USD, since YouTube shows the same symbol for several dollar currencies in some locales.
 - Not affiliated with or endorsed by YouTube or Google.
 

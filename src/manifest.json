@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Super Chat Manager",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Track, filter, total and export YouTube Super Chats and Super Stickers. Everything stays on your device.",
   "minimum_chrome_version": "102",
   "permissions": ["storage", "activeTab"],

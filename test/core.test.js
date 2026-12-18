@@ -43,6 +43,26 @@ test('mergeEntries dedupes by id and respects the cap', () => {
   assert.deepEqual(SCM.mergeEntries(merged, [mk('d')], 3).map((e) => e.id), ['b', 'c', 'd']);
 });
 
+test('mergeEntries fills in author/message captured before hydration', () => {
+  const early = { id: 'a', author: 'Unknown', message: '', ts: 1 };
+  const late = { id: 'a', author: 'Ann', message: 'hi', ts: 2 };
+  const merged = SCM.mergeEntries([early], [late]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].author, 'Ann');
+  assert.equal(merged[0].message, 'hi');
+  assert.equal(merged[0].ts, 1);
+  // A later incomplete sighting never overwrites complete data.
+  assert.equal(SCM.mergeEntries(merged, [early])[0].author, 'Ann');
+});
+
+test('hydrationState waits for author, briefly for message, never for stickers', () => {
+  assert.equal(SCM.hydrationState({ kind: 'superchat', author: '', message: '' }), 'wait-author');
+  assert.equal(SCM.hydrationState({ kind: 'superchat', author: 'Ann', message: '' }), 'wait-message');
+  assert.equal(SCM.hydrationState({ kind: 'superchat', author: 'Ann', message: 'hi' }), 'ready');
+  assert.equal(SCM.hydrationState({ kind: 'sticker', author: 'Ann', message: '' }), 'ready');
+  assert.equal(SCM.hydrationState(null), 'wait-author');
+});
+
 const sample = [
   { id: '1', kind: 'superchat', author: 'Ann', amount: 5, currency: 'USD', amountText: '$5.00', message: 'hello', ts: 3 },
   { id: '2', kind: 'sticker', author: 'Bob', amount: 20, currency: 'USD', amountText: '$20.00', message: '', ts: 2 },

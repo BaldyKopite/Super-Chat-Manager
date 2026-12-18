@@ -9,7 +9,8 @@
     return n;
   };
 
-  const state = { videos: [], videoId: '' };
+  const state = { videos: [], videoId: '', activeVideoId: '', status: null, usage: { bytes: 0, quota: 0 } };
+  const STATUS_FRESH_MS = 90000;
   let renderTimer = 0;
 
   const fmt = (n, currency) => {
@@ -43,6 +44,11 @@
       opt.value = v.videoId;
       sel.appendChild(opt);
     }
+    if (state.videoId && !state.videos.some((v) => v.videoId === state.videoId)) {
+      const opt = el('option', '', `${state.videoId} (0)`);
+      opt.value = state.videoId;
+      sel.prepend(opt);
+    }
     sel.value = state.videoId;
   }
 
@@ -62,9 +68,32 @@
     sel.value = [...sel.options].some((o) => o.value === keep) ? keep : '';
   }
 
+  function renderStatus() {
+    const box = $('status');
+    const s = state.status;
+    const fresh = s && Date.now() - s.lastSeenAt < STATUS_FRESH_MS;
+    box.className = 'status' + (fresh ? ' live' : '');
+    box.textContent = '';
+    if (fresh) {
+      box.append(el('span', 'dot', '● '), `Watching this stream's chat — ${s.captured || 0} captured this session.`);
+    } else if (s) {
+      box.textContent = `Not watching now. Last capture session ended ${new Date(s.lastSeenAt).toLocaleString()} — open the live chat to resume.`;
+    } else if (state.videoId) {
+      box.textContent = 'No capture detected for this stream yet. Open its live chat (or popout chat) and Super Chats will be recorded.';
+    } else {
+      box.textContent = 'Open a YouTube live stream with chat visible to start capturing.';
+    }
+    const { bytes, quota } = state.usage;
+    if (quota && bytes / quota > 0.8) {
+      box.className += ' warn';
+      box.append(` Storage is ${Math.round((bytes / quota) * 100)}% full — export and delete old streams.`);
+    }
+  }
+
   function render() {
     const list = filtered();
     const v = current();
+    renderStatus();
 
     const totals = $('totals');
     totals.textContent = '';
@@ -86,6 +115,10 @@
       });
     }
 
+    const showing = $('showing');
+    showing.hidden = list.length <= 300;
+    if (!showing.hidden) showing.textContent = `Showing first 300 of ${list.length} — export includes all of them.`;
+
     const ul = $('list');
     ul.textContent = '';
     for (const e of list.slice(0, 300)) {
@@ -100,7 +133,9 @@
 
     const empty = $('empty');
     empty.hidden = list.length > 0;
-    if (!v) empty.textContent = 'No streams yet. Open a YouTube live stream with chat visible and Super Chats will appear here.';
+    if (!v) empty.textContent = state.videoId
+      ? 'Waiting for Super Chats on this stream.'
+      : 'No streams yet. Open a YouTube live stream with chat visible and Super Chats will appear here.';
     else if (!list.length) empty.textContent = v.entries.length ? 'No Super Chats match these filters.' : 'Waiting for Super Chats on this stream.';
 
     const none = !v || !list.length;
@@ -125,7 +160,13 @@
 
   async function refresh() {
     state.videos = await SCMStorage.listVideos();
-    if (!state.videos.some((v) => v.videoId === state.videoId)) state.videoId = state.videos.length ? state.videos[0].videoId : '';
+    // Keep the active tab's stream selected even before its first capture,
+    // so its watching status is visible.
+    if (!state.videos.some((v) => v.videoId === state.videoId) && state.videoId !== state.activeVideoId) {
+      state.videoId = state.videos.length ? state.videos[0].videoId : state.activeVideoId;
+    }
+    state.status = await SCMStorage.loadStatus(state.videoId);
+    state.usage = await SCMStorage.usage();
     renderVideoPicker();
     renderCurrencies();
     render();
@@ -138,6 +179,7 @@
       const id = tab && SCM.videoIdFromUrl(tab.url || '');
       if (id) {
         state.videoId = id;
+        state.activeVideoId = id;
         // Fallback for popout chat, where the content script cannot see the stream title.
         const known = await SCMStorage.loadVideo(id);
         if (known.entries.length && !known.title) await SCMStorage.setTitle(id, SCM.cleanTitle(tab.title));
@@ -145,7 +187,12 @@
     } catch (_) { /* no tab access: fall back to most recent stream */ }
     await refresh();
 
-    $('video').addEventListener('change', (e) => { state.videoId = e.target.value; renderCurrencies(); render(); });
+    $('video').addEventListener('change', async (e) => {
+      state.videoId = e.target.value;
+      state.status = await SCMStorage.loadStatus(state.videoId);
+      renderCurrencies();
+      render();
+    });
     for (const id of ['query', 'min', 'currency', 'kind', 'sort']) $(id).addEventListener('input', render);
     $('csv').addEventListener('click', () => download(`${fileBase()}.csv`, 'text/csv;charset=utf-8', '﻿' + SCM.toCSV(filtered())));
     $('json').addEventListener('click', () => download(`${fileBase()}.json`, 'application/json', SCM.toJSON(filtered(), meta())));
