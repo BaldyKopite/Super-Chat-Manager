@@ -13,4 +13,4 @@ jobs:
           node-version: 22
       - run: npm test
       - name: Syntax check
-        run: for f in $(find src tools -name '*.js'); do node --check "$f"; done
+        run: for f in $(find code -name '*.js'); do node --check "$f" 2>/dev/null || node --input-type=module --check < "$f"; done
