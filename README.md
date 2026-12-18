@@ -1,56 +1,67 @@
-# Super Chat Manager
+# SuperChat Manager
 
-A Chrome extension (Manifest V3) that records the Super Chats and Super Stickers
-from a YouTube live chat, then lets you search, filter, total and export them.
+A Chrome extension (Manifest V3) that tracks YouTube live Super Chats,
+stickers, memberships and gifts in a live side panel, with donor stats,
+stream recaps and an OBS overlay.
 
-Everything stays on your device. There is no server, no analytics and no network
-access. The only permissions are `storage` and `activeTab`.
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/superchat-manager/omhgbnllffmfglhehphgljlojolbfchk)**
+
+This repository is the canonical source for the store build. The extension
+code lives in `code/`; its `manifest.json` version is the store version.
 
 ## Features
 
-- Captures Super Chats and Super Stickers live, including popout chat
-- Capture-status line in the popup: whether this stream's chat is being
-  watched right now, and how many were captured this session
-- De-duplicates, waits for late-loading author/message text before saving,
-  and fills in any fields that were missing on first sight
-- Per-currency totals (currencies are never added together), plus top supporters
-- Filter by minimum amount, currency, type, or name/message text; sort by time, amount or name
-- Export the filtered view to CSV (spreadsheet-injection safe) or JSON
-- Keeps up to 5,000 entries per stream; delete a stream's data any time
-- Warns in the popup when local storage is over 80% full
+- Live event feed for Super Chats, Super Stickers, Super Thanks,
+  memberships, gift purchases and gift redemptions, with unread filtering
+  and mark-as-reviewed
+- Per-currency revenue totals (currencies are never added together),
+  supporter insights and an all-time leaderboard
+- Stream recap graphic generation, ready to save and share
+- OBS broadcast overlay with customizable chroma key backgrounds
+- Optional audio and desktop alerts with volume and minimum-amount
+  thresholds
+- Session history with CSV/JSON export
+
+Everything stays on your device. There is no server, no analytics and no
+network access; records and settings are stored locally.
 
 ## Install (development)
 
 1. Clone this repo.
 2. Open `chrome://extensions`, enable **Developer mode**.
-3. Choose **Load unpacked** and select the `src/` folder.
-4. Open a YouTube live stream with chat visible, then click the extension icon.
+3. Choose **Load unpacked** and select the `code/` folder.
+4. Open a YouTube live stream, then click the extension icon to open the
+   side panel.
 
 ## Develop
 
 ```bash
-npm test        # unit tests (Node 18+, no dependencies)
-npm run icons   # regenerate src/icons/*.png
-npm run pack    # build dist/super-chat-manager-<version>.zip (needs `zip`)
+npm test   # unit tests (Node 18+, no dependencies)
 ```
 
 ```
-src/
-  manifest.json
-  content.js        # observes the live chat DOM and records entries
-  lib/core.js       # pure logic: parsing, filtering, totals, CSV/JSON (unit tested)
-  lib/storage.js    # chrome.storage.local wrapper
-  popup/            # popup UI
-test/               # node:test suites
+code/
+  manifest.json       # MV3 manifest; version matches the store listing
+  background.js       # service worker: sessions, alerts, badge, injection
+  content.js          # observes the live chat DOM (plain script, no imports)
+  sidepanel.*         # side panel UI
+  obs-source.*        # OBS overlay page
+  recap.js            # stream recap graphic generation
+  offscreen.*         # audio alert playback
+  shared/constants.js # event types, settings, money parsing/formatting
+store-assets/         # Chrome Web Store screenshots and promo tiles
+test/                 # node:test suites
 ```
+
+To package a store upload on Windows, run `package-extension.ps1`, which
+zips `code/` into `superchat-manager-v<version>.zip`. Bump the version in
+both `code/manifest.json` and `package.json` before uploading — the store
+rejects versions that are not higher than the published one.
 
 ## Limitations
 
-- YouTube can change its chat markup. Selectors live in `src/content.js`.
-  If capture stops, the popup status line is the first place to check.
-- Only Super Chats seen while the chat is open are recorded. Replays are not back-filled.
-- Timestamps are when an entry was captured, not when it was sent.
-- A bare `$` is treated as USD, since YouTube shows the same symbol for several dollar currencies in some locales.
+- YouTube can change its chat markup. Selectors live in `code/content.js`.
+- Only events seen while the chat is open are recorded.
 - Not affiliated with or endorsed by YouTube or Google.
 
 ## License

@@ -16,3 +16,12 @@ coverage/
 .DS_Store
 .vscode/
 .idea/
+
+# Secrets
+credentials*.txt
+*.key
+*.pem
+*token*
+
+# Store packaging output
+superchat-manager-v*.zip
