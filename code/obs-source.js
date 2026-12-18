@@ -32,6 +32,15 @@ const settings = { ...DEFAULT_SETTINGS };
 // disconnected) the id won't be in this set yet, so it still paints.
 const shownIds = new Set();
 
+// Avatar fallback without inline handlers (blocked by MV3 CSP); the initial
+// letter is untrusted chat data.
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (img instanceof HTMLImageElement && img.dataset.initial !== undefined) {
+    img.replaceWith(document.createTextNode(img.dataset.initial));
+  }
+}, true);
+
 const stage = document.getElementById('stage');
 const flash = document.getElementById('flash');
 if (DEMO) document.getElementById('demoHint').hidden = false;
@@ -78,7 +87,7 @@ function showCard(ev) {
     : '';
   const initial = (ev.name || '?').charAt(0).toUpperCase();
   const avatar = ev.avatar
-    ? `<img src="${escapeAttr(ev.avatar)}" onerror="this.outerHTML='${initial}'">`
+    ? `<img src="${escapeAttr(ev.avatar)}" data-initial="${escapeAttr(initial)}" alt="">`
     : escapeHtml(initial);
   const time = new Date(ev.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 

@@ -1,6 +1,6 @@
 {
   "name": "superchat-manager",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Track YouTube live Super Chats, stickers, memberships, and gifts with a live side panel, donor stats, recaps, and an OBS overlay.",
   "private": true,
   "license": "MIT",

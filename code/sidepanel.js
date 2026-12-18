@@ -23,6 +23,16 @@ import {
 
 const $ = (sel) => document.querySelector(sel);
 
+// Avatar fallback: inline onerror handlers are blocked by MV3 CSP and the
+// initial letter is untrusted chat data, so swap broken avatars for their
+// initial via a delegated (capturing) error listener instead.
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (img instanceof HTMLImageElement && img.dataset.initial !== undefined) {
+    img.replaceWith(document.createTextNode(img.dataset.initial));
+  }
+}, true);
+
 function send(msg) {
   return new Promise((resolve) => {
     try {
@@ -412,7 +422,7 @@ function cardHtml(e) {
     : '';
   const initial = (e.name || '?').charAt(0).toUpperCase();
   const avatar = e.avatar
-    ? `<img loading="lazy" src="${escapeAttr(e.avatar)}" onerror="this.outerHTML='${initial}'">`
+    ? `<img loading="lazy" src="${escapeAttr(e.avatar)}" data-initial="${escapeAttr(initial)}" alt="">`
     : escapeHtml(initial);
 
   return `<div class="card ${e.unread ? 'unread' : ''}" data-id="${escapeAttr(e.id)}" style="border-left-color:${escapeAttr(borderColor)}">
@@ -495,8 +505,8 @@ function renderStats() {
         const count = Object.values(d.counts).reduce((a, b) => a + b, 0);
         const initial = d.name.charAt(0).toUpperCase();
         const avatar = d.avatar
-          ? `<img loading="lazy" src="${escapeAttr(d.avatar)}" onerror="this.outerHTML='${initial}'">`
-          : initial;
+          ? `<img loading="lazy" src="${escapeAttr(d.avatar)}" data-initial="${escapeAttr(initial)}" alt="">`
+          : escapeHtml(initial);
         return `<div class="lb-row">
           <div class="lb-rank">${i + 1}</div>
           <div class="lb-avatar">${avatar}</div>

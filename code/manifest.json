@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SuperChat Manager",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Track YouTube live Super Chats, stickers, memberships, and gifts with a live side panel, donor stats, recaps, and an OBS overlay.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -36,7 +36,9 @@
         "https://m.youtube.com/watch*",
         "https://m.youtube.com/live_chat*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle",
       "all_frames": true
     }
@@ -45,12 +47,13 @@
     "default_path": "sidepanel.html"
   },
   "action": {
-    "default_title": "SuperChat Manager — open panel",
+    "default_title": "SuperChat Manager \u2014 open panel",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     }
-  }
+  },
+  "homepage_url": "https://github.com/BaldyKopite/Super-Chat-Manager"
 }
