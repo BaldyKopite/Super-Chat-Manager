@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SuperChat Manager</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-row">
+      <div class="brand">💬 SuperChat Manager <span class="ver">2.0</span></div>
+      <div class="conn" id="connDot" title="Chat connection status">
+        <span class="conn-dot" id="connDotDot"></span>
+        <span id="connLabel">—</span>
+      </div>
+    </div>
+    <div class="session-row">
+      <select id="sessionPicker" class="session-picker" title="Review a past stream"></select>
+      <button class="btn btn-ghost btn-small" id="btnRefresh" title="Refresh">↻</button>
+    </div>
+    <div class="conn-banner" id="connBanner" hidden>
+      <div class="conn-banner-title" id="connBannerTitle"></div>
+      <div class="conn-banner-msg" id="connBannerMsg"></div>
+      <div class="conn-banner-btns" id="connBannerBtns"></div>
+    </div>
+    <div class="demo-banner" id="demoBanner" hidden>
+      <div class="demo-banner-content">
+        <span class="demo-badge">DEMO</span>
+        <span class="demo-text">Simulated stream preview</span>
+      </div>
+      <div class="demo-banner-actions">
+        <button class="btn btn-small" id="btnAddDemoEvent" title="Simulate another donation event">+1 Event</button>
+        <button class="btn btn-small btn-danger" id="btnClearDemoData" title="Clear all simulated test events">Clear Demo</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="feed">Feed</button>
+      <button class="tab" data-tab="superchats">Super Chats</button>
+      <button class="tab" data-tab="memberships">Memberships</button>
+      <button class="tab" data-tab="stats">Stats</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============ FEED ============ -->
+    <section class="view active" id="view-feed">
+      <div class="toolbar">
+        <div class="seg" id="feedModeSeg">
+          <button class="seg-btn" data-mode="highlights">Highlights</button>
+          <button class="seg-btn" data-mode="all">All</button>
+          <button class="seg-btn" data-mode="chat">Chat</button>
+        </div>
+        <div class="toolbar-right">
+          <span class="unread-info" id="feedUnread"></span>
+          <button class="btn btn-ghost btn-small" id="btnMarkAllRead">Mark all read</button>
+        </div>
+      </div>
+      <div class="chip-row" id="typeChips"></div>
+      <div class="search-row">
+        <input type="search" id="feedSearch" class="search" placeholder="Search name or message…">
+      </div>
+      <div class="list" id="feedList"></div>
+      <div class="empty" id="feedEmpty" hidden>
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">No events yet</div>
+        <div class="empty-desc">Open a YouTube Live stream or simulate test events right now:</div>
+        <div class="empty-actions">
+          <button class="btn btn-primary" id="btnSimulateEmpty">⚡ Simulate Test SuperChats</button>
+          <button class="btn btn-ghost" id="btnOpenOverlayEmpty">📺 Preview OBS Overlay</button>
+        </div>
+      </div>
+      <div class="empty" id="feedEmptyWaiting" hidden>
+        <div class="empty-status-pill"><span class="empty-status-pulse"></span> Live Stream Active</div>
+        <div class="empty-title">Waiting for SuperChats & Memberships</div>
+        <div class="empty-desc" id="feedEmptyWaitingDesc">
+          Listening to live stream chat. Paid events will appear here in real-time.
+        </div>
+        <div class="empty-actions">
+          <button class="btn btn-primary" id="btnSwitchToChat">💬 View Live Chat Feed</button>
+          <button class="btn btn-ghost" id="btnSimulateWaiting">⚡ Simulate Test SuperChat</button>
+        </div>
+      </div>
+      <div class="empty" id="feedEmptyFilter" hidden>
+        <div class="empty-icon" id="feedEmptyFilterIcon">🔍</div>
+        <div class="empty-title" id="feedEmptyFilterTitle">No matching messages</div>
+        <div class="empty-desc" id="feedEmptyFilterDesc">Try adjusting your search query or type filters.</div>
+      </div>
+    </section>
+
+    <!-- ============ SUPER CHATS ============ -->
+    <section class="view" id="view-superchats">
+      <div class="stats-strip" id="scTotals"></div>
+      <div class="toolbar">
+        <div class="seg" id="scSortSeg">
+          <button class="seg-btn active" data-sort="time">Newest</button>
+          <button class="seg-btn" data-sort="amount">Amount</button>
+        </div>
+        <div class="seg" id="scReadSeg">
+          <button class="seg-btn active" data-read="all">All</button>
+          <button class="seg-btn" data-read="unread">Unread</button>
+          <button class="seg-btn" data-read="read">Read</button>
+        </div>
+      </div>
+      <div class="search-row">
+        <input type="search" id="scSearch" class="search" placeholder="Search Super Chats…">
+      </div>
+      <div class="list" id="scList"></div>
+      <div class="empty" id="scEmpty" hidden>
+        <div class="empty-icon">💸</div>
+        <div class="empty-title">No Super Chats yet</div>
+        <div class="empty-desc">Super Chats, Stickers, and Super Thanks will appear here.</div>
+        <div class="empty-actions">
+          <button class="btn btn-primary" id="btnSimulateScEmpty">⚡ Send Test SuperChat</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MEMBERSHIPS ============ -->
+    <section class="view" id="view-memberships">
+      <div class="stats-strip" id="memTotals"></div>
+      <div class="toolbar">
+        <div class="seg" id="memTypeSeg">
+          <button class="seg-btn active" data-memtype="all">All</button>
+          <button class="seg-btn" data-memtype="membership">New members</button>
+          <button class="seg-btn" data-memtype="gift">Gifts</button>
+          <button class="seg-btn" data-memtype="giftredemption">Redemptions</button>
+        </div>
+      </div>
+      <div class="search-row">
+        <input type="search" id="memSearch" class="search" placeholder="Search memberships…">
+      </div>
+      <div class="list" id="memList"></div>
+      <div class="empty" id="memEmpty" hidden>
+        <div class="empty-icon">⭐</div>
+        <div class="empty-title">No Memberships yet</div>
+        <div class="empty-desc">New members, renewals, and gifts will appear here.</div>
+        <div class="empty-actions">
+          <button class="btn btn-primary" id="btnSimulateMemEmpty">⚡ Send Test Membership</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STATS ============ -->
+    <section class="view" id="view-stats">
+      <div class="toolbar">
+        <div class="seg" id="statsScopeSeg">
+          <button class="seg-btn active" data-scope="session">This stream</button>
+          <button class="seg-btn" data-scope="alltime">All time</button>
+        </div>
+      </div>
+      <div class="stats-grid" id="statsRevenue"></div>
+      <div class="stats-chips" id="statsCounts"></div>
+      <h3 class="block-title">Top supporters</h3>
+      <div class="leaderboard" id="statsLeaderboard"></div>
+
+      <div class="recap-card">
+        <h3 class="block-title">📸 Generate stream recap</h3>
+        <p class="muted">
+          Renders a shareable 1080×1350 image (title, total revenue, event
+          tallies, top 5 supporters with avatars) plus a plain-text summary —
+          built entirely client-side from tracked data. Great for
+          end-of-stream community posts.
+        </p>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnRecapImage">Generate recap image</button>
+          <button class="btn" id="btnRecapText">Copy text summary</button>
+        </div>
+        <div class="recap-preview" id="recapPreview" hidden>
+          <img id="recapPreviewImg" alt="Recap preview">
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnRecapDownload">Download PNG</button>
+            <button class="btn btn-ghost" id="btnRecapClose">Close preview</button>
+          </div>
+        </div>
+        <div id="recapStatus" class="muted"></div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="view" id="view-settings">
+      <h3 class="block-title">🔔 Sound alerts</h3>
+      <div class="setting-row">
+        <label class="switch">
+          <input type="checkbox" id="setSoundEnabled">
+          <span class="slider"></span>
+        </label>
+        <div>
+          <div class="setting-name">Enable chime</div>
+          <div class="muted">Two-tone ding played for new paid events.</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label class="setting-label" for="setSoundVolume">Volume <span id="setVolumeVal"></span></label>
+        <input type="range" id="setSoundVolume" min="0" max="100" step="5">
+      </div>
+      <div class="setting-row">
+        <label class="setting-label" for="setSoundMin">Minimum amount (0 = all)</label>
+        <input type="number" id="setSoundMin" min="0" step="0.5" value="0">
+      </div>
+      <div class="setting-row">
+        <div class="setting-name">Chime for</div>
+        <div class="type-checkboxes" id="soundTypeBoxes"></div>
+      </div>
+
+      <h3 class="block-title">🔔 Desktop notifications</h3>
+      <div class="setting-row">
+        <label class="switch">
+          <input type="checkbox" id="setNotifyEnabled">
+          <span class="slider"></span>
+        </label>
+        <div>
+          <div class="setting-name">Enable notifications</div>
+          <div class="muted">OS notifications with the supporter's message.</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label class="setting-label" for="setNotifyMin">Minimum amount (0 = all)</label>
+        <input type="number" id="setNotifyMin" min="0" step="0.5" value="0">
+      </div>
+      <div class="setting-row">
+        <div class="setting-name">Notify for</div>
+        <div class="type-checkboxes" id="notifyTypeBoxes"></div>
+      </div>
+
+      <h3 class="block-title">🏷️ Toolbar badge</h3>
+      <div class="setting-row">
+        <div class="setting-name">Badge shows</div>
+        <select id="setBadgeMode" class="select">
+          <option value="count">Unread event count</option>
+          <option value="amount">Unread $ amount</option>
+        </select>
+      </div>
+
+      <h3 class="block-title">🖥️ OBS overlay</h3>
+      <div class="setting-row">
+        <button class="btn btn-primary" id="btnOpenOverlay">Open overlay window</button>
+      </div>
+      <div class="setting-row">
+        <label class="setting-label" for="setChromaColor">Chroma key color</label>
+        <input type="color" id="setChromaColor" value="#0000ff">
+      </div>
+      <div class="setting-row">
+        <label class="setting-label" for="setOverlayDuration">Card duration <span id="setOverlayDurVal"></span>s</label>
+        <input type="range" id="setOverlayDuration" min="2" max="30" step="1">
+      </div>
+      <div class="setting-row">
+        <button class="btn" id="btnTestCard">Show test card</button>
+        <span class="muted">Sends a fake Super Chat through the whole pipeline.</span>
+      </div>
+      <details class="info-box">
+        <summary>Why not a Browser Source? (important)</summary>
+        <p class="muted">
+          OBS Browser Source runs its own embedded Chromium, completely
+          separate from Chrome — it cannot load a <code>chrome-extension://</code>
+          URL. That's why the overlay opens as a real Chrome window and you
+          capture it with <strong>Window Capture</strong> + a
+          <strong>Chroma Key</strong> filter pointed at the color above.
+          The key color defaults to blue <code>#0000ff</code> on purpose:
+          the UI's own accents are cyan/magenta/green/yellow, so keying out
+          green or magenta would punch holes through the cards themselves.
+        </p>
+      </details>
+
+      <h3 class="block-title">💾 Data</h3>
+      <div class="setting-row">
+        <button class="btn" id="btnExportCsv">Export session CSV</button>
+        <button class="btn" id="btnExportJson">Export session JSON</button>
+        <button class="btn" id="btnExportAll">Export everything (JSON)</button>
+      </div>
+      <div class="setting-row">
+        <button class="btn btn-danger" id="btnClearSession">Clear this session</button>
+        <button class="btn btn-danger" id="btnClearAll">Clear ALL data</button>
+      </div>
+      <p class="muted">
+        Everything stays local in <code>chrome.storage.local</code> — nothing
+        is sent anywhere. Up to 25 recent streams are kept; within a session,
+        plain chat is capped at 500 messages and paid events at 5000.
+      </p>
+    </section>
+  </main>
+
+  <footer class="app-footer" id="footer">
+    <span id="footerStatus">Loading…</span>
+  </footer>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

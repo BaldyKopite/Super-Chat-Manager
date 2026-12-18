@@ -1,13 +1,13 @@
 {
-  "name": "super-chat-manager",
-  "version": "0.2.0",
-  "description": "Chrome extension for managing YouTube Super Chats",
+  "name": "superchat-manager",
+  "version": "2.0.1",
+  "description": "Track YouTube live Super Chats, stickers, memberships, and gifts with a live side panel, donor stats, recaps, and an OBS overlay.",
   "private": true,
   "license": "MIT",
   "scripts": {
-    "test": "node --test \"test/*.test.js\"",
-    "icons": "node tools/make-icons.js",
-    "pack": "node tools/pack.js"
+    "test": "node --test \"test/*.test.js\""
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

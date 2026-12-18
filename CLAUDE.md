@@ -1,10 +1,20 @@
-# Super Chat Manager
+# SuperChat Manager
 
-MV3 Chrome extension. Source is in `src/` and is loaded unpacked; there is no build step.
+MV3 Chrome extension, published on the Chrome Web Store (item
+`omhgbnllffmfglhehphgljlojolbfchk`). This repo is the canonical source for
+the store build; the extension root is `code/` and is loaded unpacked.
+There is no build step.
 
-- Put testable logic in `src/lib/core.js` (pure, UMD, no DOM or chrome.*). Add tests in `test/`.
-- Run `npm test` before committing. Tests also check that every file in `manifest.json` exists.
-- Content scripts cannot use ES modules, so shared code attaches to `globalThis` (`SCM`, `SCMStorage`).
-- Never use `innerHTML` with chat data. It is untrusted; use `textContent`.
-- Keep permissions minimal (`storage`, `activeTab`). Do not add host permissions or network calls.
-- YouTube DOM selectors live only in `src/content.js`.
+- `code/manifest.json` version must match `package.json` and must be
+  higher than the published store version before any store upload.
+- `code/content.js` is a plain script (no imports); it carries its own
+  copies of the money parse/format helpers. Keep them in sync with
+  `code/shared/constants.js`, which the module pages import.
+- Run `npm test` before committing. Tests check manifest integrity and
+  the shared money helpers.
+- Chat data is untrusted: escape it (`escapeHtml`/`escapeAttr`) before
+  any `innerHTML`, or use `textContent`.
+- No network calls, analytics or external servers. Everything is stored
+  locally in `chrome.storage`.
+- YouTube DOM selectors live only in `code/content.js`.
+- Package store uploads with `package-extension.ps1` (zips `code/`).
